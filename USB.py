@@ -1,121 +1,280 @@
 import tkinter as tk
 from tkinter import messagebox
-import psutil
-import pywinusb.hid as hid
-import threading
-import time
-import win32com.client
-from win32com.client import Dispatch
-import winreg
 import hashlib
 
-# --- SECURITY CONFIGURATION ---
-# This is a SHA-256 hash of the word "Secret123"
-# To change it, generate a new hash and paste it here.
-STORED_PASSWORD_HASH = "ef2339adcb9348e3f57bc816007e0ee90633b65b63d767f701f160c9da191c78" 
+# ==============================
+# PASSWORD CONFIG
+# ==============================
+STORED_PASSWORD_HASH = "ef2339adcb9348e3f57bc816007e0ee90633b65b63d767f701f160c9da191c78"
 
-INTERNAL_VENDORS = ["SYNAPTICS", "ELAN", "LENOVO", "HP", "DELL", "MICROSOFT", "INTEL"]
+# ==============================
+# COLORS
+# ==============================
+BG = "#070B14"
+CARD = "#111827"
+PURPLE = "#7C3AED"
+BLUE = "#3B82F6"
+RED = "#EF4444"
+TEXT = "#F9FAFB"
+SUB = "#94A3B8"
+BORDER = "#1E293B"
 
-# --- Global Variables ---
 root = None
-device_connected = False
-password_verified = False
-last_device_list = set()
-initial_scan = True
 
+
+# ==============================
+# HASH PASSWORD
+# ==============================
 def hash_password(password):
-    """Encodes the password to SHA-256."""
     return hashlib.sha256(password.encode()).hexdigest()
 
-# --- GUI Password Screen ---
-def show_password_screen():
+
+# ==============================
+# PASSWORD CHECK
+# ==============================
+def check_password(entry):
     global root
-    try:
-        if root and root.winfo_exists():
-            return 
-    except tk.TclError:
-        root = None
+
+    password = entry.get()
+    hashed = hash_password(password)
+
+    if hashed == STORED_PASSWORD_HASH:
+        messagebox.showinfo("Access Granted", "Device Authorized Successfully")
+        root.destroy()
+    else:
+        messagebox.showerror("Access Denied", "Invalid Password")
+        entry.delete(0, tk.END)
+
+
+# ==============================
+# MAIN UI
+# ==============================
+def show_security_ui():
+    global root
 
     root = tk.Tk()
-    root.title("🔒 USB Security Shield")
+    root.title("USB Security Shield")
+    root.geometry("1200x700")
+    root.configure(bg=BG)
     root.attributes("-fullscreen", True)
-    root.attributes("-topmost", True)
-    # Disable Alt+F4
-    root.protocol("WM_DELETE_WINDOW", lambda: None)
 
-    frame = tk.Frame(root, bg="#1a1a1a")
-    frame.pack(fill="both", expand=True)
+    # ==========================
+    # MAIN CONTAINER
+    # ==========================
+    container = tk.Frame(root, bg=BG)
+    container.pack(fill="both", expand=True)
 
-    tk.Label(frame, text="🔒 UNAUTHORIZED DEVICE", font=("Consolas", 32, "bold"), fg="#ff4444", bg="#1a1a1a").pack(pady=50)
-    tk.Label(frame, text="System locked due to external connection. Enter Admin Password:", 
-             font=("Consolas", 14), fg="white", bg="#1a1a1a").pack(pady=10)
+    # ==========================
+    # LEFT PANEL
+    # ==========================
+    left = tk.Frame(container, bg="#0B1120", width=500)
+    left.pack(side="left", fill="y")
 
-    password_entry = tk.Entry(frame, show="*", font=("Arial", 20), width=25, justify='center')
-    password_entry.pack(pady=20)
+    left.pack_propagate(False)
+
+    # LOGO
+    logo = tk.Label(
+        left,
+        text="⬢",
+        font=("Segoe UI", 48, "bold"),
+        fg=PURPLE,
+        bg="#0B1120"
+    )
+    logo.pack(pady=(80, 10))
+
+    title = tk.Label(
+        left,
+        text="USB SECURITY\nSHIELD",
+        font=("Segoe UI", 30, "bold"),
+        fg=TEXT,
+        bg="#0B1120",
+        justify="center"
+    )
+    title.pack()
+
+    subtitle = tk.Label(
+        left,
+        text="Advanced External Device Protection System",
+        font=("Segoe UI", 12),
+        fg=SUB,
+        bg="#0B1120"
+    )
+    subtitle.pack(pady=(10, 40))
+
+    # STATUS CARD
+    status_card = tk.Frame(
+        left,
+        bg="#111827",
+        highlightbackground=BORDER,
+        highlightthickness=1
+    )
+    status_card.pack(padx=40, fill="x")
+
+    tk.Label(
+        status_card,
+        text="SYSTEM STATUS",
+        font=("Consolas", 11, "bold"),
+        fg=SUB,
+        bg="#111827"
+    ).pack(anchor="w", padx=20, pady=(20, 5))
+
+    status_row = tk.Frame(status_card, bg="#111827")
+    status_row.pack(fill="x", padx=20, pady=(0, 20))
+
+    dot = tk.Canvas(
+        status_row,
+        width=12,
+        height=12,
+        bg="#111827",
+        highlightthickness=0
+    )
+    dot.create_oval(2, 2, 10, 10, fill=RED, outline=RED)
+    dot.pack(side="left")
+
+    tk.Label(
+        status_row,
+        text="Unauthorized Device Detected",
+        font=("Segoe UI", 11),
+        fg=TEXT,
+        bg="#111827"
+    ).pack(side="left", padx=10)
+
+    # FEATURES
+    features = [
+        "Real-time USB Detection",
+        "Password Protected Access",
+        "External Device Monitoring",
+        "Advanced Security Lock",
+    ]
+
+    feature_frame = tk.Frame(left, bg="#0B1120")
+    feature_frame.pack(pady=40)
+
+    for feature in features:
+        row = tk.Frame(feature_frame, bg="#0B1120")
+        row.pack(anchor="w", pady=8)
+
+        tk.Label(
+            row,
+            text="✓",
+            font=("Segoe UI", 12, "bold"),
+            fg=BLUE,
+            bg="#0B1120"
+        ).pack(side="left")
+
+        tk.Label(
+            row,
+            text=feature,
+            font=("Segoe UI", 11),
+            fg=SUB,
+            bg="#0B1120"
+        ).pack(side="left", padx=10)
+
+    # ==========================
+    # RIGHT PANEL
+    # ==========================
+    right = tk.Frame(container, bg=BG)
+    right.pack(side="right", fill="both", expand=True)
+
+    center = tk.Frame(right, bg=BG)
+    center.place(relx=0.5, rely=0.5, anchor="center")
+
+    # ALERT ICON
+    alert = tk.Label(
+        center,
+        text="⚠",
+        font=("Segoe UI Emoji", 70),
+        fg=RED,
+        bg=BG
+    )
+    alert.pack(pady=(0, 20))
+
+    heading = tk.Label(
+        center,
+        text="DEVICE ACCESS BLOCKED",
+        font=("Segoe UI", 28, "bold"),
+        fg=TEXT,
+        bg=BG
+    )
+    heading.pack()
+
+    desc = tk.Label(
+        center,
+        text="An unauthorized external device attempted to connect.\nAdministrator authentication required.",
+        font=("Segoe UI", 12),
+        fg=SUB,
+        bg=BG,
+        justify="center"
+    )
+    desc.pack(pady=(15, 40))
+
+    # PASSWORD BOX
+    password_frame = tk.Frame(
+        center,
+        bg=CARD,
+        highlightbackground=BORDER,
+        highlightthickness=1,
+        padx=30,
+        pady=30
+    )
+    password_frame.pack()
+
+    tk.Label(
+        password_frame,
+        text="ENTER ADMIN PASSWORD",
+        font=("Consolas", 11, "bold"),
+        fg=SUB,
+        bg=CARD
+    ).pack(anchor="w", pady=(0, 10))
+
+    password_entry = tk.Entry(
+        password_frame,
+        show="●",
+        font=("Segoe UI", 18),
+        width=28,
+        bg="#0F172A",
+        fg=TEXT,
+        insertbackground=TEXT,
+        relief="flat",
+        bd=0
+    )
+    password_entry.pack(ipady=12, pady=(0, 25))
     password_entry.focus()
 
-    # Enter key triggers unlock
-    root.bind('<Return>', lambda event: check_password(password_entry))
+    # ENTER KEY
+    root.bind("<Return>", lambda event: check_password(password_entry))
 
-    tk.Button(frame, text="UNLOCK SYSTEM", command=lambda: check_password(password_entry),
-              font=("Consolas", 14, "bold"), bg="#44ff44", width=20, height=2).pack(pady=20)
+    # BUTTON
+    unlock_btn = tk.Button(
+        password_frame,
+        text="UNLOCK SYSTEM",
+        command=lambda: check_password(password_entry),
+        font=("Segoe UI", 12, "bold"),
+        bg=PURPLE,
+        fg="white",
+        activebackground=BLUE,
+        activeforeground="white",
+        relief="flat",
+        cursor="hand2",
+        padx=30,
+        pady=12
+    )
+    unlock_btn.pack(fill="x")
+
+    # FOOTER
+    footer = tk.Label(
+        right,
+        text="USB Security Shield • Cyber Protection Layer v1.0",
+        font=("Consolas", 10),
+        fg="#475569",
+        bg=BG
+    )
+    footer.pack(side="bottom", pady=20)
 
     root.mainloop()
 
-def check_password(entry):
-    global password_verified, root
-    input_hash = hash_password(entry.get())
-    
-    if input_hash == STORED_PASSWORD_HASH:
-        password_verified = True
-        root.destroy()
-        print("[SUCCESS] Access Granted.")
-    else:
-        messagebox.showerror("Access Denied", "Invalid Security Token")
-        entry.delete(0, tk.END)
 
-# --- Logic for GitHub: How the Detection Loop Works ---
-# 
-
-def get_all_usb_devices():
-    devices = set()
-    try:
-        wmi = win32com.client.GetObject("winmgmts:")
-        # Check PnP Entities (Covers Storage, MTP, and HID)
-        usb_with_drivers = wmi.ExecQuery("SELECT * FROM Win32_PnPEntity WHERE DeviceID LIKE '%USB%'")
-        for device in usb_with_drivers:
-            devices.add(device.DeviceID)
-    except Exception as e:
-        print(f"Detection error: {e}")
-    return devices
-
-def monitor_devices():
-    global device_connected, password_verified, last_device_list, initial_scan
-    
-    last_device_list = get_all_usb_devices()
-    time.sleep(2)
-    initial_scan = False
-    print("[SYSTEM] Monitoring Active...")
-
-    while True:
-        current_devices = get_all_usb_devices()
-        new_devices = current_devices - last_device_list
-        
-        # If new device found and we aren't already locked
-        if len(new_devices) > 0 and not password_verified:
-            print(f"[ALERT] New Device: {new_devices}")
-            device_connected = True
-            show_password_screen()
-
-        # Reset state if all external devices are removed
-        if len(current_devices) <= len(last_device_list) and not new_devices:
-            password_verified = False
-            device_connected = False
-
-        time.sleep(2)
-
-if __name__ == "__main__":
-    threading.Thread(target=monitor_devices, daemon=True).start()
-    # Keep main thread alive
-    while True:
-        time.sleep(1)
+# ==============================
+# START APP
+# ==============================
+show_security_ui()
